@@ -1,0 +1,108 @@
+{
+  "name": "NewClientOnboarding",
+  "description": "Онбординг нового клиента: проверка → приветствие → договор → первый контакт",
+  "version": 1,
+  "directus_schema": {
+    "collection": "clients",
+    "fields": [
+      { "field": "name", "type": "string", "label": "Название", "required": true },
+      { "field": "inn", "type": "string", "label": "ИНН" },
+      { "field": "phone", "type": "string", "label": "Телефон" },
+      { "field": "email", "type": "string", "label": "Email" },
+      { "field": "status", "type": "string", "label": "Статус", "required": true }
+    ]
+  },
+  "steps": [
+    {
+      "type": "human_task",
+      "name": "data_verification",
+      "assignee": "manager",
+      "form": "clients",
+      "timeout": "24h",
+      "on_timeout": "escalate",
+      "on_approve": [
+        {
+          "type": "parallel",
+          "name": "onboarding_parallel",
+          "branches": [
+            [
+              {
+                "type": "action",
+                "name": "send_welcome_email",
+                "api": "log",
+                "message": "Отправлено приветственное письмо клиенту"
+              }
+            ],
+            [
+              {
+                "type": "human_task",
+                "name": "prepare_contract",
+                "assignee": "manager",
+                "form": "documents",
+                "timeout": "48h",
+                "on_timeout": "escalate"
+              }
+            ],
+            [
+              {
+                "type": "action",
+                "name": "notify_sales",
+                "api": "telegram",
+                "message": "Новый клиент! Назначьте первого менеджера."
+              }
+            ]
+          ]
+        },
+        {
+          "type": "action",
+          "name": "set_active",
+          "api": "directus",
+          "endpoint": "/items/clients/{client_id}",
+          "method": "PATCH",
+          "body": { "status": "active" }
+        }
+      ],
+      "on_reject": [
+        {
+          "type": "action",
+          "name": "set_archived",
+          "api": "directus",
+          "endpoint": "/items/clients/{client_id}",
+          "method": "PATCH",
+          "body": { "status": "archived" }
+        },
+        {
+          "type": "action",
+          "name": "notify_rejection",
+          "api": "telegram",
+          "message": "Клиент отклонён: неполные данные"
+        }
+      ]
+    },
+    {
+      "type": "timer",
+      "name": "follow_up_timer",
+      "duration": "14d",
+      "on_fire": [
+        {
+          "type": "human_task",
+          "name": "first_follow_up",
+          "assignee": "manager",
+          "form": "deals",
+          "timeout": "72h",
+          "on_timeout": "escalate",
+          "on_approve": [
+            {
+              "type": "action",
+              "name": "log_followup",
+              "api": "directus",
+              "endpoint": "/items/clients/{client_id}",
+              "method": "PATCH",
+              "body": { "status": "active" }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

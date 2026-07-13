@@ -1,0 +1,27 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: openflow-crm-backend
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+temporal:
+  server: ${TEMPORAL_SERVER:host.docker.internal:7233}
+  namespace: ${TEMPORAL_NAMESPACE:default}
+  task-queue: ${TEMPORAL_TASK_QUEUE:openflow-tasks}
+
+directus:
+  url: ${DIRECTUS_URL:http://directus:8055}
+  token: ${DIRECTUS_ADMIN_TOKEN:}
+
+telegram:
+  api-url: ${TELEGRAM_API_URL:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

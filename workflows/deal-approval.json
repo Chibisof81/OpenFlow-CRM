@@ -1,0 +1,88 @@
+{
+  "name": "DealApproval",
+  "description": "Согласование сделки: менеджер → руководитель (сумма >100k → директор)",
+  "version": 1,
+  "directus_schema": {
+    "collection": "deals",
+    "fields": [
+      { "field": "name", "type": "string", "label": "Название", "required": true },
+      { "field": "client", "type": "uuid", "label": "Клиент", "required": true },
+      { "field": "amount", "type": "decimal", "label": "Сумма", "required": true },
+      { "field": "description", "type": "text", "label": "Описание" },
+      { "field": "status", "type": "string", "label": "Статус", "required": true }
+    ]
+  },
+  "steps": [
+    {
+      "type": "human_task",
+      "name": "manager_check",
+      "assignee": "manager",
+      "form": "deals",
+      "timeout": "72h",
+      "on_timeout": "escalate",
+      "on_approve": [
+        {
+          "type": "condition",
+          "name": "check_amount",
+          "expression": "amount > 100000",
+          "then": [
+            {
+              "type": "human_task",
+              "name": "director_approval",
+              "assignee": "director",
+              "form": "deals",
+              "timeout": "48h",
+              "on_timeout": "auto_reject",
+              "on_approve": [
+                {
+                  "type": "action",
+                  "name": "approve_deal",
+                  "api": "directus",
+                  "endpoint": "/items/deals/{deal_id}",
+                  "method": "PATCH",
+                  "body": { "status": "approved" }
+                },
+                {
+                  "type": "action",
+                  "name": "notify_manager",
+                  "api": "telegram",
+                  "message": "Сделка утверждена"
+                }
+              ],
+              "on_reject": [
+                {
+                  "type": "action",
+                  "name": "reject_deal",
+                  "api": "directus",
+                  "endpoint": "/items/deals/{deal_id}",
+                  "method": "PATCH",
+                  "body": { "status": "rejected" }
+                }
+              ]
+            }
+          ],
+          "else": [
+            {
+              "type": "action",
+              "name": "approve_deal",
+              "api": "directus",
+              "endpoint": "/items/deals/{deal_id}",
+              "method": "PATCH",
+              "body": { "status": "approved" }
+            }
+          ]
+        }
+      ],
+      "on_reject": [
+        {
+          "type": "action",
+          "name": "reject_deal",
+          "api": "directus",
+          "endpoint": "/items/deals/{deal_id}",
+          "method": "PATCH",
+          "body": { "status": "rejected" }
+        }
+      ]
+    }
+  ]
+}

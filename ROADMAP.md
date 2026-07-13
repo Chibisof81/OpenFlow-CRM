@@ -1,63 +1,79 @@
 # ROADMAP — OpenFlow CRM
 
 **Ресурсы:** Solo dev + AI (vibecoding)
-**Подход:** Directus/Appsmith для UI, приоритет — backend и процессы
+**Подход:** Directus для UI, Metabase для BI, Temporal для workflow, приоритет — backend и процессы
 
 ---
 
-## Этап 0 — Инфраструктура (1 неделя)
+## Этап 0 — Инфраструктура (1 неделя)  ✅
 
-- [ ] GitHub репозиторий
-- [ ] `docker-compose.yml` (8 сервисов)
-- [ ] `.env.example`
-- [ ] Health-check скрипты
-- [ ] `Makefile` (up, down, logs, backup)
+- [x] GitHub репозиторий
+- [x] `docker-compose.yml` (9 сервисов: postgres, directus, temporal, metabase, backend, langflow, ollama, chroma)
+- [x] `.env.example`
+- [x] Health-check скрипты
+- [x] `Makefile` (up, down, logs, backup)
 
 **Результат:** `docker compose up -d` → весь стек работает.
 
 ---
 
-## Этап 1 — Data Layer (2 недели)
+## Этап 1 — Data Layer (2 недели)  ✅
 
-- [ ] Directus: схема БД (клиенты, сделки, товары, документы)
-- [ ] PostgreSQL: миграции, индексы, тестовые данные
-- [ ] Roles/Permissions (менеджер, директор, админ)
-- [ ] CRUD через Directus API + UI
+- [x] Directus: схема БД (клиенты, сделки, товары, документы) — `scripts/seed-directus.sh`
+- [x] PostgreSQL: коллекции создаются через Directus API
+- [x] Roles/Permissions (менеджер, директор, админ) — seed script
+- [x] CRUD через Directus API + UI — коллекции готовы, `make seed`
+- [x] Workflow Tasks коллекция для Temporal human_task
 
 **Результат:** Данные вводятся и управляются через Directus.
 
 ---
 
-## Этап 2 — Process Engine ★ ПРИОРИТЕТ (3 недели)
+## Этап 2 — Workflow Engine ★ ПРИОРИТЕТ (3 недели)
 
-- [ ] Spring Boot 3 + Flowable Starter
-- [ ] BPMN «Согласование сделки»
-- [ ] Webhook: Directus → Backend → Flowable
-- [ ] Flowable Task App: задачи для директора
-- [ ] Второй BPMN-процесс (например, «Новый клиент»)
+### 2а — JSON DSL + DynamicWorkflow ✅
+- [x] Спецификация JSON DSL: типы шагов (human_task, condition, timer, action, parallel) — `dsl/WorkflowDefinition.kt`
+- [x] DynamicWorkflowImpl — generic Temporal Workflow, читающий JSON из БД — `workflow/DynamicWorkflowImpl.kt`
+- [x] Пул Activities: SendTask, CallAPI, SendNotification, ComputeCondition — `activity/WorkflowActivitiesImpl.kt`
+- [ ] Хранение определений в PostgreSQL (`business.workflow_definitions`) — сейчас in-memory
 
-**Результат:** Бизнес-процессы работают через Flowable.
+### 2б — Ready-made workflows ✅
+- [x] Workflow «Согласование сделки» (JSON DSL) — `workflows/deal-approval.json`
+- [x] Workflow «Новый клиент» (NewClientOnboarding) — `workflows/new-client-onboarding.json`
+- [x] Webhook: Directus → Backend → Temporal Client — `POST /api/workflow/trigger/{collection}`
+- [x] Temporal Web UI: мониторинг и отладка — `:8233` в docker-compose
+
+### 2в — Directus интеграция 🔶
+- [x] Directus Flow: создаётся seed-скриптом — `scripts/seed-directus.sh`
+- [x] Activity UpdateDirectus: PATCH /items/{collection}/{id} — `WorkflowActivitiesImpl.callDirectusApi()`
+- [x] Human Task коллекция: `workflow_tasks` создаётся seed-скриптом
+- [x] Activity createDirectusTask: создаёт задачу в `workflow_tasks`
+- [ ] Панель администратора: просмотр активных workflow (пока только Temporal Web UI)
+
+**Результат:** Бизнес-процессы работают через Temporal + DynamicWorkflow.
 
 ---
 
-## Этап 3 — Kotlin Backend (2 недели)
+## Этап 3 — Kotlin Backend (2 недели)  🔶 (backend core готов)
 
+- [x] Temporal Workers & Activities (DynamicWorkflow runtime) — `activity/`, `workflow/`
+- [x] Интеграция с Directus API (CRUD) — `WebClientConfig.kt` + `WorkflowActivitiesImpl`
+- [x] Webhook handler: Langflow → Backend (+ валидация JSON DSL) — `LangflowWebhookController`
+- [x] Directus Schema Generator: создание коллекций через Directus API — `DirectusSchemaService`
 - [ ] REST API: `/api/deals`, `/api/clients`, `/api/approvals`
-- [ ] Интеграция с Directus API
-- [ ] Webhook handlers
-- [ ] Логирование, ошибки, retry
+- [ ] Логирование, ошибки, retry, idempotency
 
-**Результат:** Бэкенд связывает Directus ↔ Flowable.
+**Результат:** Бэкенд связывает Langflow (AI) ↔ Temporal (workflow) ↔ Directus (UI).
 
 ---
 
-## Этап 4 — Dashboards (отложен)
+## Этап 4 — Dashboards (Metabase)
 
-- [ ] Metabase → PostgreSQL
-- [ ] Дашборд директора (воронка, суммы)
-- [ ] Отчёт по менеджерам
-
-> Запускается после стабильности Этапов 0-3.
+- [ ] Metabase → PostgreSQL (подключение datasource)
+- [ ] Дашборд директора (воронка продаж, суммы по статусам)
+- [ ] Отчёт по менеджерам (KPI, конверсия)
+- [ ] Ad-hoc запросы для аналитики
+- [ ] Расписание email-отчётов
 
 ---
 
@@ -72,14 +88,23 @@
 
 ---
 
-## Этап 6 — AI Layer (2 недели)
+## Этап 6 — AI Layer + Configurator (2 недели)
 
-- [ ] Ollama: загрузка моделей
-- [ ] Langflow: Text-to-BPMN
-- [ ] ChromaDB: база знаний
-- [ ] RAG-pipeline
+### 6а — Langflow pipeline
+- [ ] Ollama: загрузка Qwen2.5:7b + DeepSeek-Coder
+- [x] Langflow pipeline "Chat-to-Workflow" — `pipelines/chat-to-workflow.json`
+- [x] Langflow pipeline "Text-to-Form" — `pipelines/text-to-form.json`
+- [ ] Langflow pipeline "RAG Chatbot"
+- [ ] Prompt engineering: финальная настройка промпта
 
-**Результат:** AI-функции работают.
+### 6б — Чат-конфигуратор ✅ (backend integration готов)
+- [x] Интеграция Langflow Webhook → Kotlin Backend — `POST /api/ai/webhook`
+- [x] Валидация JSON DSL (схема, обязательные поля) — `LangflowWebhookController.validate()`
+- [x] Создание схем Directus по JSON — `DirectusSchemaService.createCollection()`
+- [x] Регистрация workflow в Temporal из JSON DSL — `WorkflowRegistrationService.registerFromDsl()`
+- [ ] Уведомление админа: "Процесс 'Отпуска' создан. Форма доступна в Directus."
+
+**Результат:** Админ пишет текст в чат → AI генерирует процесс, форму, отчёт.
 
 ---
 
@@ -87,8 +112,8 @@
 
 - [ ] Unit-тесты Backend
 - [ ] E2E-тесты сценариев
-- [ ] API-документация
-- [ ] README
+- [x] API-документация — `backend/README.md`
+- [x] README — `backend/README.md`
 
 ---
 
@@ -98,23 +123,21 @@
 |------|-------------|-------------|
 | 0 — Инфраструктура | 1 неделя | 1 неделя |
 | 1 — Data Layer | 2 недели | 3 недели |
-| 2 — Process Engine ★ | 3 недели | 6 недель |
+| 2 — Workflow Engine ★ (2а/2б/2в) | 3 недели | 6 недель |
 | 3 — Backend Core | 2 недели | 8 недель |
-| 4 — Dashboards (отложен) | — | — |
-| 5 — Security | 1 неделя | 9 недель |
-| 6 — AI Layer | 2 недели | 11 недель |
+| 4 — Dashboards (Metabase) | 1 неделя | 9 недель |
+| 5 — Security | 1 неделя | 10 недель |
+| 6 — AI Layer + Configurator (6а/6б) | 2 недели | 12 недель |
 | 7 — Testing & Docs | параллельно | — |
 
-**MVP готов через ~11 недель.**
+**MVP готов через ~12 недель.**
 
 ---
 
 ## Зависимости
 
 ```
-0 → 1 → 2 → 3 → 5 → 6
-            ↓
-          4 (Dashboards, отложен)
+0 → 1 → 2 → 3 → 4 → 5 → 6
 ```
 
-Все этапы последовательные. Dashboards (Этап 4) — когда основное работает стабильно.
+Все этапы последовательные.

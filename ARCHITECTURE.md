@@ -19,14 +19,14 @@
 |                           ПОЛЬЗОВАТЕЛЬСКИЙ СЛОЙ                              |
 |                                                                              |
 |  +--------------+    +------------------+    +--------------------------+   |
-|  |   Directus   |    |  Flowable Task   |    |       Appsmith           |   |
-|  |   (CRUD UI)  |    |  (Задачи людей)  |    |   (Дашборды, отчеты)     |   |
-|  |  :8055       |    |  :8081           |    |   :80                    |   |
+ |  |   Directus   |    |   Temporal Web   |    |       Metabase           |   |
+ |  |   (CRUD UI)  |    |  (Workflow UI)   |    |   (Дашборды, отчеты)     |   |
+ |  |  :8055       |    |  :8233           |    |   :3000                  |   |
 |  +------+-------+    +--------+---------+    +------------+-------------+   |
 |         |                     |                           |                 |
 |  +------+---------------------+---------------------------+-------------+   |
-|  |                    Flowable Modeler (:8082)                          |   |
-|  |              (Визуальный редактор BPMN-процессов)                    |   |
+ |  |                    Temporal Server (:7233)                          |   |
+ |  |              (Workflow Runtime & SDK gRPC endpoint)                  |   |
 |  +----------------------------------+------------------------------------+   |
 |                                     |                                      |
 ---------------------------------------+--------------------------------------┘
@@ -35,10 +35,10 @@
 |                      BACKEND СЛОЙ (Kotlin)                                  |
 |                                     v                                      |
 |  +---------------------------------------------------------------------+   |
-|  |              Spring Boot 3 + Flowable Engine                        |   |
-|  |  +-------------+  +--------------+  +--------------------------+   |   |
-|  |  |  REST API   |  |   BPMN       |  |  Business Services       |   |   |
-|  |  |  Endpoints  |  |  Executor    |  |  (Integrations, Logic)   |   |   |
+ |  |              Spring Boot 3 + Temporal SDK                          |   |
+ |  |  +-------------+  +--------------+  +--------------------------+   |   |
+ |  |  |  REST API   |  |  Workflow    |  |  Business Services       |   |   |
+ |  |  |  Endpoints  |  |  Executor    |  |  (Integrations, Logic)   |   |   |
 |  |  +-------------+  +--------------+  +--------------------------+   |   |
 |  +----------------------------------+--------------------------------+   |
 |                                     |                                      |
@@ -50,8 +50,9 @@
 |  +---------------------------------------------------------------------+   |
 |  |                         Langflow (:7860)                            |   |
 |  |  +----------------+  +--------------+  +------------------------+   |   |
-|  |  | Text-to-BPMN   |  | Text-to-Form |  |  RAG Pipeline          |   |   |
-|  |  | Pipeline       |  | Pipeline     |  |  (Chroma + Prompts)    |   |   |
+ |  |  | Chat-to-Workflow|  | Text-to-Form |  |  RAG Pipeline          |   |   |
+ |  |  | (JSON DSL)     |  | (Directus    |  |  (Chroma + Prompts)    |   |   |
+ |  |  |                |  |  Schema API) |  |                        |   |   |
 |  |  +----------------+  +--------------+  +------------------------+   |   |
 |  +----------------------------------+--------------------------------+   |
 |                                     |                                      |
@@ -71,9 +72,9 @@
 |  |                      PostgreSQL 16 (:5432)                          |   |
 |  |                                                                     |   |
 |  |  +-------------+  +--------------+  +----------+  +------------+   |   |
-|  |  | directus_*  |  |  act_*       |  | business |  | langflow_* |   |   |
-|  |  | (CRUD data) |  | (Flowable    |  | tables   |  | (AI flows) |   |   |
-|  |  |             |  |  processes)  |  | (deals,  |  |            |   |   |
+ |  |  | directus_*  |  |  temporal_* |  | business |  | langflow_* |   |   |
+ |  |  | (CRUD data) |  | (Workflow   |  | tables   |  | (AI flows) |   |   |
+ |  |  |             |  |  history)   |  | (deals,  |  |            |   |   |
 |  |  |             |  |              |  | clients) |  |            |   |   |
 |  |  +-------------+  +--------------+  +----------+  +------------+   |   |
 |  +---------------------------------------------------------------------+   |
@@ -99,42 +100,43 @@
 | **Хранит** | Бизнес-данные: клиенты, товары, документы, файлы |
 | **Ключевые фичи** | Flows (автоматизация), Roles/Permissions, Assets |
 
-### 2. **Flowable** — Процессный движок
+### 2. **Temporal** — Workflow Engine
 | Параметр | Значение |
 |----------|----------|
-| **Task App** | `http://localhost:8081` (UI для пользователей) |
-| **Modeler** | `http://localhost:8082` (Редактор BPMN) |
-| **Engine** | Встроен в Kotlin Backend |
-| **Роль** | Исполнение бизнес-процессов (BPMN 2.0) |
-| **Что делает** | Согласования, эскалации, таймеры, ветвления |
+| **Web UI** | `http://localhost:8233` (Workflow обозреватель) |
+| **gRPC** | `localhost:7233` (SDK endpoint) |
+| **Engine** | Встроен в Kotlin Backend через Temporal SDK |
+| **Роль** | Исполнение долгоиграющих workflow (Workflow-as-Code) |
+| **Что делает** | Согласования, эскалации, таймеры, saga, retry |
 | **Использует** | Директора, руководители (задачи на согласование) |
-| **Хранит** | Историю процессов, текущие задачи, переменные |
+| **Хранит** | Историю workflow, текущие задачи, сигналы, таймеры |
 
 ### 3. **Kotlin Backend (Spring Boot 3)** — Мозг системы
 | Параметр | Значение |
 |----------|----------|
 | **URL** | `http://localhost:8080` |
 | **Роль** | Бизнес-логика, интеграции, оркестрация |
-| **Что делает** | Связывает Directus ↔ Flowable ↔ AI |
-| **Стек** | Kotlin + Spring Boot 3 + Flowable Spring Starter |
-| **Ключевые фичи** | REST API, Webhook handlers, Retry policies |
+| **Что делает** | Связывает Langflow (AI) ↔ Temporal (Workflow) ↔ Directus (UI) |
+| **Стек** | Kotlin + Spring Boot 3 + Temporal SDK |
+| **Ключевые фичи** | DynamicWorkflow (интерпретатор JSON DSL без codegen'а), WebhookHandler для Langflow, Directus Schema Generator |
+| **Принцип** | Один `DynamicWorkflowImpl` на все процессы. JSON DSL → Temporal → Activities → Directus API |
 
-### 4. **Appsmith** — Low-code дашборды
+### 4. **Metabase** — BI & Аналитика
 | Параметр | Значение |
 |----------|----------|
-| **URL** | `http://localhost:80` |
-| **Роль** | Визуализация и кастомные интерфейсы |
-| **Что делает** | Дашборды, отчеты, кастомные формы |
-| **Использует** | Директора, аналитики |
-| **Подключается к** | PostgreSQL напрямую |
+| **URL** | `http://localhost:3000` |
+| **Роль** | Бизнес-аналитика и визуализация |
+| **Что делает** | Дашборды, ad-hoc запросы, отчеты по расписанию |
+| **Использует** | Директора, аналитики, менеджеры |
+| **Подключается к** | PostgreSQL напрямую (native query layer) |
 
-### 5. **Langflow** — AI-оркестратор
+### 5. **Langflow** — AI-конфигуратор
 | Параметр | Значение |
 |----------|----------|
 | **URL** | `http://localhost:7860` |
-| **Роль** | Визуальный конструктор AI-пайплайнов |
-| **Что делает** | Генерация BPMN, форм, ответов на вопросы |
-| **Пайплайны** | Text-to-BPMN, Text-to-Form, RAG Chatbot |
+| **Роль** | Чат-интерфейс для администратора + AI-пайплайны |
+| **Что делает** | Принимает описание на русском → генерирует JSON DSL, схемы Directus, отчёты Metabase |
+| **Пайплайны** | Chat-to-Workflow (JSON DSL), Text-to-Form (Directus Schema), RAG Chatbot |
 
 ### 6. **Ollama** — Локальный LLM
 | Параметр | Значение |
@@ -156,8 +158,55 @@
 |----------|----------|
 | **URL** | `jdbc:postgresql://postgres:5432/crm_db` |
 | **Роль** | Хранение всех реляционных данных |
-| **Схемы** | `directus_*`, `act_*` (Flowable), `business`, `langflow_*` |
+| **Схемы** | `directus_*`, `temporal_*` (Temporal), `business`, `langflow_*` |
 | **Расширения** | `pgvector` (опционально, для векторов) |
+
+### 9. **DynamicWorkflow** — JSON DSL для бизнес-процессов
+| Параметр | Значение |
+|----------|----------|
+| **Роль** | Generic Temporal Workflow, интерпретирующий JSON-описание шагов |
+| **Где живёт** | Kotlin Backend — один класс `DynamicWorkflowImpl`, все процессы — это JSON |
+| **JSON DSL** | Набор типов шагов: `human_task`, `condition`, `timer`, `action`, `parallel` |
+
+#### Типы шагов JSON DSL
+
+```json
+// human_task — задача человеку (через Directus)
+{ "type": "human_task", "name": "approve", "assignee": "manager",
+  "form": "deal_approval", "timeout": "72h", "on_timeout": "escalate" }
+
+// condition — ветвление
+{ "type": "condition", "if": "amount > 100000",
+  "then": [ { "type": "human_task", ... } ],
+  "else": [ { "type": "action", ... } ] }
+
+// timer — ожидание
+{ "type": "timer", "duration": "7d", "on_fire": [ { "type": "action", ... } ] }
+
+// action — вызов API (Directus, Telegram, Email)
+{ "type": "action", "api": "directus", "endpoint": "/items/deals/{id}",
+  "method": "PATCH", "body": { "status": "approved" } }
+
+// parallel — параллельное выполнение
+{ "type": "parallel", "branches": [
+  [ { "type": "human_task", "assignee": "manager" } ],
+  [ { "type": "action", "api": "telegram", "message": "..." } ]
+] }
+```
+
+#### Как работает DynamicWorkflow
+
+```
+1. Temporal получает сигнал startWorkflow(name, input)
+2. DynamicWorkflowImpl загружает JSON-definition по name из БД
+3. Исполняет шаги последовательно (или параллельно)
+4. Для human_task — создаёт запись в Directus (коллекция tasks),
+   ждёт сигнала от пользователя
+5. Для action — вызывает API (Directus, Telegram, Email, Webhook)
+6. Для condition — вычисляет выражение (через простой script engine)
+7. Для timer — Temporal.sleep()
+8. История исполнения — в Temporal Server (temporal_* таблицы)
+```
 
 ---
 
@@ -168,35 +217,37 @@
 [Менеджер в Directus]
     | меняет статус сделки на "needs_approval"
 [Directus Flow (Webhook)]
-    | POST /runtime/process-instances
-[Flowable Engine]
-    | запускает BPMN процесс
-[Flowable Task App]
-    | показывает задачу директору
-[Директор нажимает "Approve"]
-    |
-[Flowable Service Task]
-    | PATCH /items/deals/{id}
+    | POST /api/workflow/start-approval
+[Kotlin Backend]
+    | TemporalClient.startWorkflow("DealApprovalWorkflow")
+[Temporal Server]
+    | запускает Workflow-экзекутор
+[Temporal Worker (в Backend)]
+    | Activity "SendApprovalTask"
+    | отправляет сигнал директору (email/TG)
+[Директор отвечает "Approve"]
+    | SignalDealApproval(true)
+[Temporal Workflow]
+    | Activity "UpdateDealStatus" -> PATCH /items/deals/{id}
 [Directus]
     <- статус меняется на "approved"
 ```
 
-### Сценарий 2: AI генерирует процесс
+### Сценарий 2: AI генерирует workflow
 ```
 [Админ пишет в чат: "Если клиент не оплатил 7 дней — отправь SMS"]
     |
-[Vue Frontend / Appsmith]
-    | POST /api/ai/generate-process
-[Kotlin Backend]
-    | вызывает Langflow API
+[Langflow Chat UI]
+    | встроенный чат-интерфейс Langflow
 [Langflow Pipeline]
-    | Ollama (Qwen2.5) + Prompt Template
+    | Chat Input → Prompt Template → Ollama → JSON Parser → Webhook
 [Ollama]
-    | возвращает JSON/BPMN
-[Kotlin Backend]
-    | валидирует JSON -> сохраняет в БД -> деплоит в Flowable
-[Flowable Modeler]
-    <- процесс доступен для запуска
+    | возвращает JSON DSL (шаги workflow)
+[Kotlin Backend — WebhookHandler]
+    | парсит JSON → сохраняет в БД (workflow_definitions)
+    | → регистрирует в Temporal как DynamicWorkflow
+[Temporal Server]
+    <- workflow доступен для запуска (по имени)
 ```
 
 ### Сценарий 3: AI автозаполнение клиента
@@ -217,28 +268,52 @@
 
 ### Сценарий 4: Дашборд директора
 ```
-[Директор открывает Appsmith]
+[Директор открывает Metabase]
     |
-[Appsmith Widget (Chart)]
-    | SQL Query к PostgreSQL
+[Metabase Dashboard]
+    | SQL Query -> PostgreSQL (native query)
 [PostgreSQL]
     <- агрегированные данные (сумма сделок по статусам)
-[Appsmith]
-    <- рисует график в реальном времени
+[Metabase]
+    <- визуализация: графики, воронки, KPI
 ```
 
----
+### Сценарий 5: Админ описывает новый процесс через чат
+```
+[Админ открывает Langflow Chat UI (:7860)]
+    |
+[Пишет: "Сделай заявку на отпуск. Согласование: руководитель.
+         Если >14 дней, то директор. При отказе — уведомление в Telegram."]
+    |
+[Langflow Pipeline "Chat-to-Workflow"]
+    | Chat Input → Prompt Template (инструкция формата)
+    | → Ollama (Qwen2.5) → JSON Parser → Webhook Node
+    |
+[Kotlin Backend — POST /api/ai/langflow-webhook]
+    |
+    | 1. Парсит JSON → валидирует
+    | 2. Directus Schema API: создаёт коллекцию leave_request
+    |    (поля: dates, type, comment, status)
+    | 3. Сохраняет JSON DSL в таблицу business.workflow_definitions
+    | 4. Регистрирует в Temporal: newWorkflowDefinition("LeaveApproval")
+    | 5. Привязывает Directus Flow: при создании leave_request → Temporal
+    |
+[Directus]
+    ← форма "Заявка на отпуск" доступна сотрудникам
+[Temporal]
+    ← workflow "LeaveApproval" готов к запуску
+```
 
 ## Распределение данных
 
 | Данные | Где хранятся | Кто пишет | Кто читает |
 |--------|--------------|-----------|------------|
-| Клиенты, Сделки, Товары | PostgreSQL (`directus_*`) | Directus | Directus, Appsmith, Backend |
-| BPMN-процессы | PostgreSQL (`act_*`) | Flowable Modeler | Flowable Engine |
-| Задачи пользователей | PostgreSQL (`act_ru_task`) | Flowable Engine | Flowable Task App |
+| Клиенты, Сделки, Товары | PostgreSQL (`directus_*`) | Directus | Directus, Metabase, Backend |
+| Workflow-определения (JSON DSL) | PostgreSQL (`business.workflow_definitions`) | Админ через Langflow чат | DynamicWorkflow, Temporal Server |
+| История workflow | PostgreSQL (`temporal_*`) | Temporal Server | Temporal Web, Backend |
 | AI-пайплайны | PostgreSQL (`langflow_*`) | Langflow UI | Backend, Langflow |
 | Векторы (эмбеддинги) | ChromaDB | Langflow (RAG pipeline) | Langflow (при запросах) |
-| Файлы (сканы, фото) | Directus uploads (диск) | Directus | Directus, Appsmith |
+| Файлы (сканы, фото) | Directus uploads (диск) | Directus | Directus, Metabase |
 | Бизнес-логика | Kotlin Backend (код) | Разработчики | Все сервисы через API |
 
 ---
@@ -247,13 +322,13 @@
 
 ### Сетевая изоляция
 - Все сервисы в одном `docker network`
-- Внешние порты: только 80, 8055, 8081, 8082, 7860
+- Внешние порты: только 3000, 8055, 7860, 8233
 - Внутренние порты (Postgres, Ollama, Chroma) — только для контейнеров
 
 ### Аутентификация
 - **Directus:** Встроенная (JWT + роли)
-- **Flowable:** Basic Auth (admin/test) — **нужно сменить!**
-- **Appsmith:** Собственная регистрация
+- **Temporal:** mTLS (dev — без авторизации, для продакшена настроить)
+- **Metabase:** Встроенная (email + пароль, SSO)
 - **Langflow:** Без авторизации — **нужно закрыть через nginx!**
 - **Backend:** API Key / JWT
 
@@ -283,10 +358,10 @@ docker compose up -d
 docker compose logs -f ollama
 
 # 5. Открыть сервисы
-# Directus:    http://localhost:8055  (admin@crm.local / admin)
-# Flowable:    http://localhost:8081  (admin / test)
-# Modeler:     http://localhost:8082  (admin / test)
-# Appsmith:    http://localhost:80    (регистрация)
+# Directus:    http://localhost:8055     (admin@crm.local / admin)
+# Temporal:    http://localhost:8233     (Web UI)
+# Temporal:    localhost:7233            (gRPC SDK endpoint)
+# Metabase:    http://localhost:3000     (регистрация)
 # Langflow:    http://localhost:7860
 # Backend API: http://localhost:8080
 ```
@@ -322,6 +397,6 @@ docker compose logs -f ollama
 2. **Добавить `docker-compose.yml`** и `.env.example`
 3. **Записать демо-видео** (3 минуты: запуск -> создание сделки -> согласование)
 4. **Написать `ROADMAP.md`** с этапами разработки
-5. **Пригласить первых контрибьюторов** (Kotlin, BPMN, Vue разработчиков)
+5. **Пригласить первых контрибьюторов** (Kotlin, Temporal, Langflow разработчиков)
 
 **Готово к запуску!**

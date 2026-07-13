@@ -2,7 +2,7 @@
 # OpenFlow CRM — Makefile
 # ===========================================
 
-.PHONY: help up down restart logs status health backup restore setup
+.PHONY: help up down restart logs status health backup restore setup seed
 
 # Default target
 help:
@@ -18,6 +18,10 @@ help:
 	@echo "  make health     - Run health checks"
 	@echo "  make backup     - Backup PostgreSQL database"
 	@echo "  make restore    - Restore from backup"
+	@echo "  make build      - Build backend Docker image"
+	@echo "  make seed       - Seed Directus schema (collections, fields, roles)"
+	@echo "  make pull       - Pull latest Docker images"
+	@echo "  make clean      - Remove all volumes (DESTRUCTIVE)"
 	@echo ""
 
 # Setup: create .env from .env.example
@@ -83,6 +87,11 @@ pull:
 # Build backend image
 build:
 	docker compose build backend
+
+# Seed Directus schema (collections, fields, roles, sample data)
+seed:
+	@echo "Seeding Directus schema..."
+	@./scripts/seed-directus.sh
 
 # Clean: remove volumes (DESTRUCTIVE!)
 clean:

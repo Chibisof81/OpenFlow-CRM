@@ -1,0 +1,137 @@
+{
+  "id": "openflow-chat-to-workflow",
+  "name": "Chat-to-Workflow",
+  "description": "Преобразует описание бизнес-процесса на русском в JSON DSL для Temporal + Directus",
+  "data": {
+    "nodes": [
+      {
+        "id": "chat-input",
+        "type": "ChatInput",
+        "position": { "x": 100, "y": 100 },
+        "data": {
+          "node": {
+            "template": {
+              "input_value": {
+                "value": ""
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "system-prompt",
+        "type": "PromptTemplate",
+        "position": { "x": 350, "y": 100 },
+        "data": {
+          "node": {
+            "template": {
+              "template": {
+                "value": "Ты — AI-конфигуратор CRM OpenFlow. Твоя задача — преобразовать описание бизнес-процесса на русском языке в JSON DSL.
+
+JSON DSL структура:
+{
+  \"name\": \"ИмяПроцесса\",
+  \"description\": \"Описание\",
+  \"version\": 1,
+  \"directus_schema\": {
+    \"collection\": \"имя_коллекции\",
+    \"fields\": [{ \"field\": \"поле\", \"type\": \"string|number|date|text|select\", \"label\": \"Метка\", \"required\": true, \"options\": [\"вар1\", \"вар2\"] }]
+  },
+  \"steps\": [
+    { \"type\": \"human_task\", \"name\": \"step_name\", \"assignee\": \"manager|director|role\", \"form\": \"collection_name\", \"timeout\": \"72h\", \"on_timeout\": \"escalate\", \"on_approve\": [...], \"on_reject\": [...] },
+    { \"type\": \"condition\", \"name\": \"check_amount\", \"expression\": \"amount > 100000\", \"then\": [...], \"else\": [...] },
+    { \"type\": \"timer\", \"name\": \"wait_7d\", \"duration\": \"7d\", \"on_fire\": [...] },
+    { \"type\": \"action\", \"name\": \"update_status\", \"api\": \"directus\", \"endpoint\": \"/items/deals/{id}\", \"method\": \"PATCH\", \"body\": {\"status\": \"approved\"} },
+    { \"type\": \"action\", \"name\": \"send_notification\", \"api\": \"telegram\", \"message\": \"Задача выполнена\" }
+  ]
+}
+
+Правила:
+1. Имя процесса — CamelCase, без пробелов
+2. Имя коллекции — snake_case
+3. Для human_task всегда указывай assignee (manager/director/role)
+4. Для condition используй выражения вида: field > value, field == value
+5. Для таймеров используй формат: 7d, 24h, 30m
+6. Типы полей: string, number, boolean, date, text, select
+7. Если процесс подразумевает форму — обязательно заполняй directus_schema
+8. Если процесс подразумевает уведомления — добавляй action с api: \"telegram\" или \"log\"
+9. Ответ должен содержать ТОЛЬКО JSON, без пояснений"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "ollama-model",
+        "type": "OllamaModel",
+        "position": { "x": 600, "y": 100 },
+        "data": {
+          "node": {
+            "template": {
+              "model": {
+                "value": "qwen2.5:7b"
+              },
+              "temperature": {
+                "value": 0.1
+              },
+              "ollama_base_url": {
+                "value": "http://ollama:11434"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "json-parser",
+        "type": "OutputParser",
+        "position": { "x": 850, "y": 100 },
+        "data": {
+          "node": {
+            "template": {
+              "format": {
+                "value": "json"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "webhook-node",
+        "type": "WebhookNode",
+        "position": { "x": 1100, "y": 100 },
+        "data": {
+          "node": {
+            "template": {
+              "url": {
+                "value": "http://backend:8080/api/ai/webhook"
+              },
+              "method": {
+                "value": "POST"
+              },
+              "headers": {
+                "value": "{\"Content-Type\": \"application/json\"}"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "chat-output",
+        "type": "ChatOutput",
+        "position": { "x": 1100, "y": 300 },
+        "data": {
+          "node": {
+            "template": {}
+          }
+        }
+      }
+    ],
+    "edges": [
+      { "source": "chat-input", "target": "system-prompt", "source_handle": "text", "target_handle": "input" },
+      { "source": "system-prompt", "target": "ollama-model", "source_handle": "output", "target_handle": "prompt" },
+      { "source": "ollama-model", "target": "json-parser", "source_handle": "text", "target_handle": "input" },
+      { "source": "json-parser", "target": "webhook-node", "source_handle": "json", "target_handle": "data" },
+      { "source": "json-parser", "target": "chat-output", "source_handle": "json", "target_handle": "input" }
+    ]
+  }
+}

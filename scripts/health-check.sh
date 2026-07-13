@@ -17,9 +17,8 @@ NC='\033[0m'
 SERVICES=(
   "PostgreSQL|http://localhost:5432|5"
   "Directus|http://localhost:8055/server/info|10"
-  "Flowable Task|http://localhost:8081/flowable-task|10"
-  "Flowable Modeler|http://localhost:8082/flowable-modeler|10"
-  "Appsmith|http://localhost:80/api/health|10"
+  "Temporal Web|http://localhost:8233|10"
+  "Metabase|http://localhost:3000/api/health|10"
   "Backend|http://localhost:8080/actuator/health|10"
   "Langflow|http://localhost:7860/api/v1/health|10"
   "Ollama|http://localhost:11434/api/tags|10"
