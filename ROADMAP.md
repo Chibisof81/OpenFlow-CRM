@@ -35,7 +35,7 @@
 - [x] Спецификация JSON DSL: типы шагов (human_task, condition, timer, action, parallel) — `dsl/WorkflowDefinition.kt`
 - [x] DynamicWorkflowImpl — generic Temporal Workflow, читающий JSON из БД — `workflow/DynamicWorkflowImpl.kt`
 - [x] Пул Activities: SendTask, CallAPI, SendNotification, ComputeCondition — `activity/WorkflowActivitiesImpl.kt`
-- [ ] Хранение определений в PostgreSQL (`business.workflow_definitions`) — сейчас in-memory
+- [x] Хранение определений в PostgreSQL (`business.workflow_definitions`)
 
 ### 2б — Ready-made workflows ✅
 - [x] Workflow «Согласование сделки» (JSON DSL) — `workflows/deal-approval.json`
@@ -48,7 +48,7 @@
 - [x] Activity UpdateDirectus: PATCH /items/{collection}/{id} — `WorkflowActivitiesImpl.callDirectusApi()`
 - [x] Human Task коллекция: `workflow_tasks` создаётся seed-скриптом
 - [x] Activity createDirectusTask: создаёт задачу в `workflow_tasks`
-- [ ] Панель администратора: просмотр активных workflow (пока только Temporal Web UI)
+- [x] Панель администратора: просмотр активных workflow — `GET /api/workflow/admin/instances` + `admin/index.html`
 
 **Результат:** Бизнес-процессы работают через Temporal + DynamicWorkflow.
 

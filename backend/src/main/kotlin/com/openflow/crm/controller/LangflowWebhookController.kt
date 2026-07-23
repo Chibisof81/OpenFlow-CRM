@@ -56,7 +56,7 @@ class LangflowWebhookController(
             logger.error(e) { "Failed to process Langflow webhook" }
             ResponseEntity.badRequest().body(mapOf(
                 "status" to "error",
-                "message" to e.message ?: "Unknown error"
+                "message" to (e.message ?: "Unknown error")
             ))
         }
     }
@@ -75,7 +75,7 @@ class LangflowWebhookController(
         } catch (e: Exception) {
             ResponseEntity.badRequest().body(mapOf(
                 "valid" to false,
-                "error" to e.message
+                "error" to (e.message ?: "Unknown error")
             ))
         }
     }

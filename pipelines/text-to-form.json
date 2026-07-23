@@ -4,30 +4,126 @@
   "description": "Генерирует схему коллекции Directus из текстового описания",
   "data": {
     "nodes": [
-      { "id": "chat-input", "type": "ChatInput", "position": { "x": 100, "y": 100 }, "data": { "node": { "template": { "input_value": { "value": "" } } } } },
-      { "id": "prompt", "type": "PromptTemplate", "position": { "x": 350, "y": 100 }, "data": { "node": { "template": { "template": { "value": "Сгенерируй JSON для создания коллекции в Directus.
-
-Формат:
-{
-  \"directus_schema\": {
-    \"collection\": \"имя_коллекции\",
-    \"fields\": [
-      { \"field\": \"field_name\", \"type\": \"string|number|boolean|date|text|select|json\", \"label\": \"Метка\", \"required\": true, \"options\": [\"вар1\", \"вар2\"] }
-    ]
-  }
-}
-
-Описание: {input_text}
-Ответ ТОЛЬКО JSON." } } } } },
-      { "id": "ollama", "type": "OllamaModel", "position": { "x": 600, "y": 100 }, "data": { "node": { "template": { "model": { "value": "qwen2.5:7b" }, "temperature": { "value": 0.1 }, "ollama_base_url": { "value": "http://ollama:11434" } } } } },
-      { "id": "parser", "type": "OutputParser", "position": { "x": 850, "y": 100 }, "data": { "node": { "template": { "format": { "value": "json" } } } } },
-      { "id": "webhook", "type": "WebhookNode", "position": { "x": 1100, "y": 100 }, "data": { "node": { "template": { "url": { "value": "http://backend:8080/api/ai/webhook" }, "method": { "value": "POST" } } } } }
+      {
+        "id": "chat-input",
+        "type": "ChatInput",
+        "position": {
+          "x": 100,
+          "y": 100
+        },
+        "data": {
+          "node": {
+            "template": {
+              "input_value": {
+                "value": ""
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "prompt",
+        "type": "PromptTemplate",
+        "position": {
+          "x": 350,
+          "y": 100
+        },
+        "data": {
+          "node": {
+            "template": {
+              "template": {
+                "value": "Сгенерируй JSON для создания коллекции в Directus.\n\nФормат:\n{\n  \"directus_schema\": {\n    \"collection\": \"имя_коллекции\",\n    \"fields\": [\n      { \"field\": \"field_name\", \"type\": \"string|number|boolean|date|text|select|json\", \"label\": \"Метка\", \"required\": true, \"options\": [\"вар1\", \"вар2\"] }\n    ]\n  }\n}\n\nОписание: {input_text}\nОтвет ТОЛЬКО JSON."
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "ollama",
+        "type": "OllamaModel",
+        "position": {
+          "x": 600,
+          "y": 100
+        },
+        "data": {
+          "node": {
+            "template": {
+              "model": {
+                "value": "qwen2.5:7b"
+              },
+              "temperature": {
+                "value": 0.1
+              },
+              "ollama_base_url": {
+                "value": "http://ollama:11434"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "parser",
+        "type": "OutputParser",
+        "position": {
+          "x": 850,
+          "y": 100
+        },
+        "data": {
+          "node": {
+            "template": {
+              "format": {
+                "value": "json"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "webhook",
+        "type": "WebhookNode",
+        "position": {
+          "x": 1100,
+          "y": 100
+        },
+        "data": {
+          "node": {
+            "template": {
+              "url": {
+                "value": "http://backend:8080/api/ai/webhook"
+              },
+              "method": {
+                "value": "POST"
+              }
+            }
+          }
+        }
+      }
     ],
     "edges": [
-      { "source": "chat-input", "target": "prompt", "source_handle": "text", "target_handle": "input" },
-      { "source": "prompt", "target": "ollama", "source_handle": "output", "target_handle": "prompt" },
-      { "source": "ollama", "target": "parser", "source_handle": "text", "target_handle": "input" },
-      { "source": "parser", "target": "webhook", "source_handle": "json", "target_handle": "data" }
+      {
+        "source": "chat-input",
+        "target": "prompt",
+        "source_handle": "text",
+        "target_handle": "input"
+      },
+      {
+        "source": "prompt",
+        "target": "ollama",
+        "source_handle": "output",
+        "target_handle": "prompt"
+      },
+      {
+        "source": "ollama",
+        "target": "parser",
+        "source_handle": "text",
+        "target_handle": "input"
+      },
+      {
+        "source": "parser",
+        "target": "webhook",
+        "source_handle": "json",
+        "target_handle": "data"
+      }
     ]
   }
 }

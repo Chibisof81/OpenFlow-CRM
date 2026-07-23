@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenFlow CRM — Workflow Admin</title>
+<style>
+  :root { --bg: #0f172a; --surface: #1e293b; --border: #334155; --text: #e2e8f0; --muted: #94a3b8; --primary: #3b82f6; --success: #22c55e; --warning: #eab308; --danger: #ef4444; --info: #06b6d4; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 24px; }
+  h1 { font-size: 1.5rem; margin-bottom: 8px; }
+  .subtitle { color: var(--muted); margin-bottom: 24px; font-size: 0.875rem; }
+  .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+  .toolbar select, .toolbar button { padding: 8px 16px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 0.875rem; cursor: pointer; }
+  .toolbar button { background: var(--primary); border-color: var(--primary); font-weight: 500; }
+  .toolbar button:hover { opacity: 0.9; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+  .badge-running { background: #1e3a5f; color: var(--info); }
+  .badge-completed { background: #14532d; color: var(--success); }
+  .badge-failed { background: #450a0a; color: var(--danger); }
+  .badge-timedout { background: #422006; color: var(--warning); }
+  .badge-terminated { background: #1c1917; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 8px; overflow: hidden; }
+  th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.875rem; }
+  th { background: #1a2332; color: var(--muted); font-weight: 600; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; }
+  tr:hover td { background: rgba(59,130,246,0.05); }
+  td a { color: var(--primary); text-decoration: none; }
+  td a:hover { text-decoration: underline; }
+  .workflow-id { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 0.8125rem; color: var(--primary); cursor: pointer; }
+  .workflow-id:hover { text-decoration: underline; }
+  .meta { color: var(--muted); font-size: 0.75rem; }
+  .empty { text-align: center; padding: 48px; color: var(--muted); }
+  .empty p { font-size: 1rem; margin-bottom: 8px; }
+  .loading { text-align: center; padding: 48px; color: var(--muted); }
+  .spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .detail-panel { display: none; position: fixed; top: 0; right: 0; width: 520px; height: 100%; background: var(--surface); border-left: 1px solid var(--border); padding: 24px; overflow-y: auto; z-index: 100; }
+  .detail-panel.open { display: block; }
+  .detail-panel h2 { font-size: 1.125rem; margin-bottom: 16px; }
+  .detail-panel .close { position: absolute; top: 16px; right: 16px; background: none; border: none; color: var(--muted); font-size: 1.5rem; cursor: pointer; }
+  .detail-panel .close:hover { color: var(--text); }
+  .detail-grid { display: grid; grid-template-columns: 140px 1fr; gap: 8px 16px; font-size: 0.875rem; }
+  .detail-grid dt { color: var(--muted); }
+  .detail-grid dd { color: var(--text); word-break: break-all; }
+  .section-title { margin-top: 24px; margin-bottom: 12px; font-size: 0.875rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .activity-item { padding: 8px 12px; background: var(--bg); border-radius: 6px; margin-bottom: 6px; font-size: 0.8125rem; }
+  .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 99; }
+  .overlay.open { display: block; }
+  .temporal-link { margin-top: 24px; padding: 12px 16px; background: var(--bg); border-radius: 6px; text-align: center; }
+  .temporal-link a { color: var(--primary); text-decoration: none; font-size: 0.875rem; }
+  .temporal-link a:hover { text-decoration: underline; }
+  .error { color: var(--danger); padding: 16px; text-align: center; }
+  @media (max-width: 768px) { .detail-panel { width: 100%; } table { font-size: 0.75rem; } th, td { padding: 8px 10px; } }
+</style>
+</head>
+<body>
+  <h1>Workflow Admin</h1>
+  <p class="subtitle">Мониторинг активных workflow-процессов</p>
+
+  <div class="toolbar">
+    <select id="statusFilter">
+      <option value="">Все статусы</option>
+      <option value="Running">Running</option>
+      <option value="Completed">Completed</option>
+      <option value="Failed">Failed</option>
+      <option value="TimedOut">Timed Out</option>
+      <option value="Terminated">Terminated</option>
+    </select>
+    <button onclick="loadInstances()">Обновить</button>
+    <span class="meta" id="counter"></span>
+  </div>
+
+  <div id="loading" class="loading">
+    <div class="spinner"></div>
+    <p>Загрузка...</p>
+  </div>
+  <div id="error" class="error" style="display:none"></div>
+
+  <table id="instancesTable" style="display:none">
+    <thead>
+      <tr>
+        <th>Workflow ID</th>
+        <th>Тип</th>
+        <th>Статус</th>
+        <th>Запущен</th>
+        <th>Task Queue</th>
+      </tr>
+    </thead>
+    <tbody id="instancesBody"></tbody>
+  </table>
+  <div id="empty" class="empty" style="display:none">
+    <p>Нет активных workflow</p>
+    <span class="meta">Запустите workflow через API или Directus чтобы увидеть его здесь</span>
+  </div>
+
+  <div class="overlay" id="overlay" onclick="closeDetail()"></div>
+  <div class="detail-panel" id="detailPanel">
+    <button class="close" onclick="closeDetail()">&times;</button>
+    <h2 id="detailTitle">Детали</h2>
+    <div id="detailContent"></div>
+  </div>
+
+<script>
+async function loadInstances() {
+  const status = document.getElementById('statusFilter').value;
+  const loading = document.getElementById('loading');
+  const error = document.getElementById('error');
+  const table = document.getElementById('instancesTable');
+  const empty = document.getElementById('empty');
+  const body = document.getElementById('instancesBody');
+  const counter = document.getElementById('counter');
+
+  loading.style.display = 'block';
+  error.style.display = 'none';
+  table.style.display = 'none';
+  empty.style.display = 'none';
+  body.innerHTML = '';
+
+  try {
+    const params = status ? `?status=${status}` : '';
+    const res = await fetch(`/api/workflow/admin/instances${params}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    loading.style.display = 'none';
+
+    if (data.length === 0) {
+      empty.style.display = 'block';
+      counter.textContent = '0 процессов';
+      return;
+    }
+
+    counter.textContent = `${data.length} процесс(ов)`;
+    table.style.display = '';
+
+    data.forEach(inst => {
+      const tr = document.createElement('tr');
+      const date = inst.startTime ? new Date(inst.startTime).toLocaleString('ru-RU') : '-';
+      const badgeClass = statusBadge(inst.status);
+
+      tr.innerHTML = `
+        <td><span class="workflow-id" onclick="showDetail('${inst.workflowId}')">${inst.workflowId}</span></td>
+        <td>${inst.type || '-'}</td>
+        <td><span class="badge ${badgeClass}">${inst.status}</span></td>
+        <td><span class="meta">${date}</span></td>
+        <td><span class="meta">${inst.taskQueue || '-'}</span></td>
+      `;
+      body.appendChild(tr);
+    });
+  } catch (e) {
+    loading.style.display = 'none';
+    error.style.display = 'block';
+    error.textContent = 'Ошибка загрузки: ' + e.message;
+  }
+}
+
+async function showDetail(workflowId) {
+  const panel = document.getElementById('detailPanel');
+  const overlay = document.getElementById('overlay');
+  const title = document.getElementById('detailTitle');
+  const content = document.getElementById('detailContent');
+
+  panel.classList.add('open');
+  overlay.classList.add('open');
+  title.textContent = 'Загрузка...';
+  content.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+
+  try {
+    const res = await fetch(`/api/workflow/admin/instances/${workflowId}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    title.textContent = data.execution?.workflowId || workflowId;
+    const startTime = data.startTime ? new Date(data.startTime).toLocaleString('ru-RU') : '-';
+    const closeTime = data.closeTime ? new Date(data.closeTime).toLocaleString('ru-RU') : '-';
+
+    let html = `<dl class="detail-grid">
+      <dt>Workflow ID</dt><dd>${data.execution?.workflowId || '-'}</dd>
+      <dt>Run ID</dt><dd>${data.execution?.runId || '-'}</dd>
+      <dt>Тип</dt><dd>${data.type || '-'}</dd>
+      <dt>Статус</dt><dd><span class="badge ${statusBadge(data.status)}">${data.status}</span></dd>
+      <dt>Запущен</dt><dd>${startTime}</dd>
+      <dt>Завершён</dt><dd>${closeTime}</dd>
+      <dt>Task Queue</dt><dd>${data.taskQueue || '-'}</dd>
+    </dl>`;
+
+    if (data.pendingActivities?.length > 0) {
+      html += `<div class="section-title">Активные Activity</div>`;
+      data.pendingActivities.forEach(act => {
+        const sched = act.scheduledTime ? new Date(act.scheduledTime).toLocaleString('ru-RU') : '-';
+        html += `<div class="activity-item">
+          <strong>${act.type}</strong> — <span class="badge badge-${act.state?.toLowerCase()}">${act.state}</span>
+          <div class="meta">Scheduled: ${sched}</div>
+        </div>`;
+      });
+    }
+
+    html += `<div class="temporal-link">
+      <a href="http://localhost:8233/namespaces/default/workflows/${data.execution?.workflowId}" target="_blank">
+        Открыть в Temporal Web UI &rarr;
+      </a>
+    </div>`;
+
+    content.innerHTML = html;
+  } catch (e) {
+    content.innerHTML = `<div class="error">Ошибка: ${e.message}</div>`;
+  }
+}
+
+function closeDetail() {
+  document.getElementById('detailPanel').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+
+function statusBadge(status) {
+  switch (status) {
+    case 'Running': return 'badge-running';
+    case 'Completed': return 'badge-completed';
+    case 'Failed': return 'badge-failed';
+    case 'TimedOut': return 'badge-timedout';
+    case 'Terminated': return 'badge-terminated';
+    default: return '';
+  }
+}
+
+loadInstances();
+</script>
+</body>
+</html>

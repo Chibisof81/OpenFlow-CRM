@@ -74,6 +74,7 @@ class DynamicWorkflowImpl : DynamicWorkflowExecutor {
             Workflow.await(timeout) { signalReceived[step.name] == true }
         } else {
             Workflow.await { signalReceived[step.name] == true }
+            true
         }
 
         return if (completed) {
