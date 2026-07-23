@@ -50,10 +50,6 @@ class WorkflowDefinitionStore(
         return repository.findAll().mapNotNull { toDefinition(it) }
     }
 
-    fun delete(name: String) {
-        repository.deleteById(name)
-    }
-
     private fun toDefinition(entity: WorkflowDefinitionEntity): WorkflowDefinition? {
         return try {
             mapper.readValue(entity.definitionJson, WorkflowDefinition::class.java)

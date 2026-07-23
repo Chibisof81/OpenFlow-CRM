@@ -1,12 +1,9 @@
 package com.openflow.crm.controller
 
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
-import com.fasterxml.jackson.module.kotlin.readValue
 import com.openflow.crm.dsl.WorkflowDefinition
 import com.openflow.crm.service.WorkflowDefinitionStore
 import com.openflow.crm.service.WorkflowMonitorService
 import com.openflow.crm.service.WorkflowRegistrationService
-import io.temporal.api.enums.v1.WorkflowExecutionStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -23,8 +20,6 @@ class WorkflowController(
     private val workflowDefinitionStore: WorkflowDefinitionStore,
     private val workflowMonitorService: WorkflowMonitorService
 ) {
-    private val mapper = jacksonObjectMapper()
-
     @PostMapping("/register")
     fun registerWorkflow(@RequestBody definition: WorkflowDefinition): ResponseEntity<Map<String, Any>> {
         val name = workflowRegistrationService.registerFromDsl(definition)

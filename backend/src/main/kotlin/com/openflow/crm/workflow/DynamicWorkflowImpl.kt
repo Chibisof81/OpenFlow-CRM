@@ -45,15 +45,12 @@ class DynamicWorkflowImpl : DynamicWorkflowExecutor {
         workflowName: String
     ) {
         for (step in steps) {
-            val updatedContext = when (step) {
+            when (step) {
                 is HumanTask -> handleHumanTask(activities, step, context, workflowName)
                 is Condition -> handleCondition(activities, step, context, workflowName)
                 is Timer -> handleTimer(activities, step, workflowName)
                 is Action -> handleAction(activities, step, context, workflowName)
                 is Parallel -> handleParallel(activities, step, context, workflowName)
-            }
-            if (!updatedContext.isNullOrEmpty()) {
-                // context was updated
             }
         }
     }
@@ -65,7 +62,7 @@ class DynamicWorkflowImpl : DynamicWorkflowExecutor {
         workflowName: String
     ): Map<String, Any> {
         val contextJson = mapper.writeValueAsString(context)
-        val taskId = activities.createDirectusTask(
+        activities.createDirectusTask(
             workflowName, step.name, step.assignee, step.form, contextJson
         )
 

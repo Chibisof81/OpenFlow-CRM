@@ -1,7 +1,6 @@
 package com.openflow.crm.service
 
 import io.temporal.api.common.v1.WorkflowExecution
-import io.temporal.api.enums.v1.WorkflowExecutionStatus
 import io.temporal.api.workflow.v1.WorkflowExecutionInfo
 import io.temporal.api.workflowservice.v1.DescribeWorkflowExecutionRequest
 import io.temporal.api.workflowservice.v1.ListWorkflowExecutionsRequest
