@@ -1,0 +1,18 @@
+Бизнес-процессы в OpenFlow CRM работают на Temporal Workflow Engine.
+Процессы описываются в JSON DSL и исполняются DynamicWorkflow.
+
+Типы шагов в JSON DSL:
+- human_task — задача человеку (через Directus)
+  Параметры: assignee, form, timeout, on_timeout, on_approve, on_reject
+- condition — ветвление
+  Параметры: expression, then, else
+  Пример: "amount > 100000"
+- timer — ожидание
+  Параметры: duration (7d, 24h, 30m), on_fire
+- action — вызов API
+  Параметры: api (directus/telegram/email), endpoint, method, body
+- parallel — параллельное выполнение
+  Параметры: branches (массив массивов шагов)
+
+Готовые процессы: Согласование сделки, Новый клиент.
+Создать новый процесс можно через чат в Langflow.

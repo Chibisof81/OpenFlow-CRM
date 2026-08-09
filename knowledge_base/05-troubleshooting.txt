@@ -1,0 +1,30 @@
+Решение частых проблем OpenFlow CRM:
+
+1. Контейнер не стартует
+   Проверь: docker compose logs <service>
+   Убедись, что .env файл содержит все обязательные переменные.
+
+2. Directus не видит коллекции
+   Запусти: make seed
+   Это создаст коллекции clients, deals, products, documents, workflow_tasks.
+
+3. Temporal не запускает workflow
+   Проверь Temporal Web UI: http://localhost/workflow
+   Убедись, что backend запущен и подключён к Temporal.
+
+4. Langflow не отвечает
+   Langflow доступен через nginx: http://localhost/ai
+   Basic auth: ai-user / (пароль из LANGFLOW_SUPERUSER_PASSWORD)
+
+5. Metabase пустой
+   Запусти: make setup-metabase
+   Это создаст datasource, вопросы и дашборды.
+
+6. Ollama медленный
+   Для продакшена нужен GPU. В开发е можно использовать меньшую модель.
+   Сменить модель: qwen2.5:0.5b вместо qwen2.5:7b
+
+7. Резервное копирование
+   Автоматическое: каждый день в 3:00 (контейнер backup)
+   Ручное: make backup
+   Восстановление: make restore FILE=./backups/backup_20240101_120000.sql

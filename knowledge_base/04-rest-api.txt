@@ -1,0 +1,25 @@
+API endpoints OpenFlow CRM:
+
+Workflow:
+- POST /api/workflow/register — зарегистрировать новый workflow
+  Body: WorkflowDefinition (JSON DSL)
+- POST /api/workflow/start/{name} — запустить workflow
+- POST /api/workflow/trigger/{collection} — триггер от Directus
+- GET /api/workflow/list — список зарегистрированных workflow
+- GET /api/workflow/{name} — получить определение workflow
+- GET /api/workflow/admin/instances?status=RUNNING — список экземпляров
+
+Business:
+- GET/POST /api/clients — список/создание клиентов
+- GET/PATCH/DELETE /api/clients/{id} — CRUD клиента
+- GET/POST /api/deals — список/создание сделок
+- GET/PATCH/DELETE /api/deals/{id} — CRUD сделки
+- GET /api/approvals — список задач на согласование
+- POST /api/approvals/{id}/approve — утвердить
+- POST /api/approvals/{id}/reject — отклонить
+
+AI:
+- POST /api/ai/webhook — вебхук от Langflow (создание workflow через AI)
+- POST /api/ai/validate — валидация JSON DSL
+
+Поддержка Idempotency-Key header для POST запросов.

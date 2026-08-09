@@ -1,0 +1,98 @@
+{
+  "id": "openflow-rag-chatbot",
+  "name": "RAG Chatbot",
+  "description": "RAG-чатбот по базе знаний CRM. Отвечает на вопросы по документации, процессам, продуктам. Использует ChromaDB для поиска контекста и Ollama для генерации.",
+  "data": {
+    "nodes": [
+      {
+        "id": "chat-input",
+        "type": "ChatInput",
+        "position": { "x": 50, "y": 300 },
+        "data": {
+          "node": {
+            "template": {
+              "input_value": { "value": "" }
+            }
+          }
+        }
+      },
+      {
+        "id": "embeddings",
+        "type": "OllamaEmbeddings",
+        "position": { "x": 350, "y": 150 },
+        "data": {
+          "node": {
+            "template": {
+              "model": { "value": "nomic-embed-text" },
+              "base_url": { "value": "http://ollama:11434" },
+              "temperature": { "value": 0.1 }
+            }
+          }
+        }
+      },
+      {
+        "id": "vector-store",
+        "type": "ChromaDB",
+        "position": { "x": 650, "y": 150 },
+        "data": {
+          "node": {
+            "template": {
+              "collection_name": { "value": "crm_knowledge_base" },
+              "chroma_server_host": { "value": "chroma" },
+              "chroma_server_http_port": { "value": "8000" },
+              "number_of_results": { "value": "5" },
+              "search_query": { "value": "" }
+            }
+          }
+        }
+      },
+      {
+        "id": "prompt",
+        "type": "PromptTemplate",
+        "position": { "x": 950, "y": 300 },
+        "data": {
+          "node": {
+            "template": {
+              "template": {
+                "value": "Ты — AI-ассистент CRM системы OpenFlow. Отвечай на русском языке.\n\nКонтекст из базы знаний:\n{context}\n\nВопрос пользователя: {question}\n\nОтветь на вопрос на основе предоставленного контекста. Если в контексте нет нужной информации, скажи об этом честно — не придумывай."
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "ollama-model",
+        "type": "OllamaModel",
+        "position": { "x": 1250, "y": 300 },
+        "data": {
+          "node": {
+            "template": {
+              "model": { "value": "qwen2.5:7b" },
+              "temperature": { "value": 0.3 },
+              "ollama_base_url": { "value": "http://ollama:11434" }
+            }
+          }
+        }
+      },
+      {
+        "id": "chat-output",
+        "type": "ChatOutput",
+        "position": { "x": 1550, "y": 300 },
+        "data": {
+          "node": {
+            "template": {}
+          }
+        }
+      }
+    ],
+    "edges": [
+      { "source": "chat-input", "target": "embeddings", "source_handle": "text", "target_handle": "input" },
+      { "source": "embeddings", "target": "vector-store", "source_handle": "embeddings", "target_handle": "embedding" },
+      { "source": "chat-input", "target": "vector-store", "source_handle": "text", "target_handle": "search_query" },
+      { "source": "vector-store", "target": "prompt", "source_handle": "documents", "target_handle": "context" },
+      { "source": "chat-input", "target": "prompt", "source_handle": "text", "target_handle": "question" },
+      { "source": "prompt", "target": "ollama-model", "source_handle": "output", "target_handle": "prompt" },
+      { "source": "ollama-model", "target": "chat-output", "source_handle": "text", "target_handle": "input" }
+    ]
+  }
+}

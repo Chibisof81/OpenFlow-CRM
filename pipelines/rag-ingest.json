@@ -1,0 +1,83 @@
+{
+  "id": "openflow-rag-ingest",
+  "name": "RAG Ingest (загрузка документов)",
+  "description": "Загружает документы в ChromaDB для RAG. Читает файлы, разбивает на чанки, векторизует через Ollama, сохраняет в ChromaDB.",
+  "data": {
+    "nodes": [
+      {
+        "id": "file-loader",
+        "type": "File",
+        "position": { "x": 100, "y": 200 },
+        "data": {
+          "node": {
+            "template": {
+              "path": { "value": "/data/knowledge_base" },
+              "type": { "value": "txt" },
+              "silent_errors": { "value": true }
+            }
+          }
+        }
+      },
+      {
+        "id": "text-splitter",
+        "type": "TextSplitter",
+        "position": { "x": 350, "y": 200 },
+        "data": {
+          "node": {
+            "template": {
+              "chunk_size": { "value": "1000" },
+              "chunk_overlap": { "value": "200" },
+              "separator": { "value": "\n\n" }
+            }
+          }
+        }
+      },
+      {
+        "id": "embeddings",
+        "type": "OllamaEmbeddings",
+        "position": { "x": 600, "y": 100 },
+        "data": {
+          "node": {
+            "template": {
+              "model": { "value": "nomic-embed-text" },
+              "base_url": { "value": "http://ollama:11434" }
+            }
+          }
+        }
+      },
+      {
+        "id": "vector-store",
+        "type": "ChromaDB",
+        "position": { "x": 600, "y": 300 },
+        "data": {
+          "node": {
+            "template": {
+              "collection_name": { "value": "crm_knowledge_base" },
+              "chroma_server_host": { "value": "chroma" },
+              "chroma_server_http_port": { "value": "8000" },
+              "allow_duplicates": { "value": false }
+            }
+          }
+        }
+      },
+      {
+        "id": "chat-output",
+        "type": "ChatOutput",
+        "position": { "x": 900, "y": 300 },
+        "data": {
+          "node": {
+            "template": {
+              "input_value": { "value": "Документы загружены в ChromaDB" }
+            }
+          }
+        }
+      }
+    ],
+    "edges": [
+      { "source": "file-loader", "target": "text-splitter", "source_handle": "text", "target_handle": "input" },
+      { "source": "text-splitter", "target": "vector-store", "source_handle": "chunks", "target_handle": "documents" },
+      { "source": "embeddings", "target": "vector-store", "source_handle": "embeddings", "target_handle": "embedding" },
+      { "source": "vector-store", "target": "chat-output", "source_handle": "status", "target_handle": "input" }
+    ]
+  }
+}

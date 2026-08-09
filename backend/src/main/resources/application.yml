@@ -31,6 +31,15 @@ directus:
 telegram:
   api-url: ${TELEGRAM_API_URL:}
 
+logging:
+  level:
+    com.openflow.crm: DEBUG
+    com.openflow.crm.config.RequestLoggingFilter: INFO
+    org.springframework.web: INFO
+  file:
+    path: ${LOG_DIR:logs}
+    name: ${LOG_DIR:logs}/openflow.log
+
 management:
   endpoints:
     web:

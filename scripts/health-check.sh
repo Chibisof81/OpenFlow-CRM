@@ -7,22 +7,20 @@
 
 set -euo pipefail
 
-# Colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m'
 
-# Services to check: name|url|timeout
+# Через Nginx (основной вход)
 SERVICES=(
-  "PostgreSQL|http://localhost:5432|5"
-  "Directus|http://localhost:8055/server/info|10"
-  "Temporal Web|http://localhost:8233|10"
-  "Metabase|http://localhost:3000/api/health|10"
-  "Backend|http://localhost:8080/actuator/health|10"
-  "Langflow|http://localhost:7860/api/v1/health|10"
-  "Ollama|http://localhost:11434/api/tags|10"
-  "ChromaDB|http://localhost:8000/api/v1/heartbeat|10"
+  "Nginx|http://localhost:80|5"
+  "Directus (через nginx)|http://localhost/server/info|10"
+  "Backend API (через nginx)|http://localhost/api/workflow/list|10"
+  "Backend Health|http://localhost:8080/actuator/health|10"
+  "Temporal Web (через nginx)|http://localhost/workflow|10"
+  "Metabase (через nginx)|http://localhost/analytics/api/health|10"
+  "Langflow (через nginx)|http://localhost/ai|10"
 )
 
 echo "==========================================="
@@ -35,10 +33,8 @@ UNHEALTHY=0
 
 for service in "${SERVICES[@]}"; do
   IFS='|' read -r name url timeout <<< "$service"
-  
-  printf "Checking %-20s " "$name..."
-  
-  if curl -sf --max-time "$timeout" "$url" > /dev/null 2>&1; then
+  printf "Checking %-35s " "$name..."
+  if curl -sfk --max-time "$timeout" "$url" > /dev/null 2>&1; then
     echo -e "${GREEN}✓ HEALTHY${NC}"
     ((HEALTHY++))
   else
@@ -51,6 +47,16 @@ echo ""
 echo "==========================================="
 echo -e "Results: ${GREEN}$HEALTHY healthy${NC} | ${RED}$UNHEALTHY unhealthy${NC}"
 echo "==========================================="
+echo ""
+
+# Direct internal checks (if direct ports are open)
+for svc in "Ollama|http://localhost:11434/api/tags|5" "ChromaDB|http://localhost:8000/api/v1/heartbeat|5"; do
+  IFS='|' read -r name url timeout <<< "$svc"
+  if curl -sfk --max-time "$timeout" "$url" > /dev/null 2>&1; then
+    printf "Checking %-35s " "$name..."
+    echo -e "${YELLOW}⚠ INTERNAL${NC}"
+  fi
+done
 
 if [ "$UNHEALTHY" -gt 0 ]; then
   exit 1

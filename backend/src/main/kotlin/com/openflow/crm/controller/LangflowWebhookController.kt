@@ -4,6 +4,7 @@ import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
 import com.openflow.crm.dsl.WorkflowDefinition
 import com.openflow.crm.service.DirectusSchemaService
+import com.openflow.crm.service.NotificationService
 import com.openflow.crm.service.WorkflowDefinitionStore
 import com.openflow.crm.service.WorkflowRegistrationService
 import mu.KotlinLogging
@@ -20,7 +21,8 @@ private val logger = KotlinLogging.logger {}
 class LangflowWebhookController(
     private val workflowRegistrationService: WorkflowRegistrationService,
     private val directusSchemaService: DirectusSchemaService,
-    private val workflowDefinitionStore: WorkflowDefinitionStore
+    private val workflowDefinitionStore: WorkflowDefinitionStore,
+    private val notificationService: NotificationService
 ) {
     private val mapper = jacksonObjectMapper()
 
@@ -34,6 +36,8 @@ class LangflowWebhookController(
 
             validate(definition)
 
+            val collection = definition.directusSchema?.collection
+
             if (definition.directusSchema != null) {
                 val result = directusSchemaService.createCollection(definition.directusSchema)
                 if (result.isFailure) {
@@ -46,10 +50,12 @@ class LangflowWebhookController(
 
             workflowRegistrationService.registerFromDsl(definition)
 
+            notificationService.notifyWorkflowCreated(definition.name, collection)
+
             ResponseEntity.ok(mapOf(
                 "status" to "ok",
                 "workflow" to definition.name,
-                "collection" to (definition.directusSchema?.collection ?: ""),
+                "collection" to (collection ?: ""),
                 "message" to "Workflow '${definition.name}' registered. Form created in Directus."
             ))
         } catch (e: Exception) {

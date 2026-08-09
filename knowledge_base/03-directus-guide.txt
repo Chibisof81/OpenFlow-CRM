@@ -1,0 +1,11 @@
+Directus — головной интерфейс OpenFlow CRM. Доступен через веб-браузер.
+
+Коллекции в системе:
+- clients — клиенты (поля: status, name, inn, kpp, ogrn, address, phone, email, website, manager)
+- deals — сделки (поля: status, name, client, amount, description, manager)
+  Статусы сделок: draft → needs_approval → approved → completed / rejected / cancelled
+- products — товары и услуги (поля: status, name, sku, price, unit, description)
+- documents — документы (поля: status, name, type, deal, client, file)
+- workflow_tasks — задачи бизнес-процессов (поля: workflow_id, task_name, assignee, form, context, status, comment)
+
+Роли пользователей: admin (полный доступ), manager (создание и редактирование), director (просмотр и утверждение).
