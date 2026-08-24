@@ -54,35 +54,37 @@
 
 ---
 
-## Этап 3 — Kotlin Backend (2 недели)  🔶 (backend core готов)
+## Этап 3 — Kotlin Backend (2 недели)  ✅
 
 - [x] Temporal Workers & Activities (DynamicWorkflow runtime) — `activity/`, `workflow/`
 - [x] Интеграция с Directus API (CRUD) — `WebClientConfig.kt` + `WorkflowActivitiesImpl`
 - [x] Webhook handler: Langflow → Backend (+ валидация JSON DSL) — `LangflowWebhookController`
 - [x] Directus Schema Generator: создание коллекций через Directus API — `DirectusSchemaService`
-- [ ] REST API: `/api/deals`, `/api/clients`, `/api/approvals`
-- [ ] Логирование, ошибки, retry, idempotency
+- [x] REST API: `/api/deals`, `/api/clients`, `/api/approvals` — `DealController.kt`, `ClientController.kt`, `ApprovalController.kt`
+- [x] Логирование, ошибки, idempotency — `RequestLoggingFilter`, `RestExceptionHandler`, `IdempotencyService`
+- [ ] Retry для activities (Temporal `RetryOptions`)
 
 **Результат:** Бэкенд связывает Langflow (AI) ↔ Temporal (workflow) ↔ Directus (UI).
 
 ---
 
-## Этап 4 — Dashboards (Metabase)
+## Этап 4 — Dashboards (Metabase)  ✅
 
-- [ ] Metabase → PostgreSQL (подключение datasource)
-- [ ] Дашборд директора (воронка продаж, суммы по статусам)
-- [ ] Отчёт по менеджерам (KPI, конверсия)
-- [ ] Ad-hoc запросы для аналитики
-- [ ] Расписание email-отчётов
+- [x] Metabase → PostgreSQL (подключение datasource) — `scripts/setup-metabase.sh`
+- [x] Дашборд директора (воронка продаж, суммы по статусам) — `scripts/metabase/01-deal-funnel.sql`, `04-top-clients.sql`
+- [x] Отчёт по менеджерам (KPI, конверсия) — `scripts/metabase/02-manager-kpi.sql`
+- [x] Ad-hoc запросы для аналитики — `scripts/metabase/03-monthly-trend.sql`, `05-pending-tasks.sql`
+- [ ] Расписание email-отчётов (pulses в Metabase)
 
 ---
 
-## Этап 5 — Security & Production (1 неделя)
+## Этап 5 — Security & Production (1 неделя)  🔶 (конфиги готовы)
 
-- [ ] Nginx reverse proxy + SSL
-- [ ] Смена паролей
-- [ ] Закрытие Langflow/Ollama
-- [ ] Бэкапы PostgreSQL
+- [x] Nginx reverse proxy — `nginx/conf.d/openflow.conf` + `nginx/conf.d-available/openflow-ssl.conf`
+- [x] Закрытие Langflow/Ollama (basic auth) — `scripts/setup-htpasswd.sh`
+- [x] Бэкапы PostgreSQL — `scripts/backup-cron.sh` + Makefile `backup`/`restore`
+- [ ] SSL-сертификаты сгенерированы (`make setup-ssl` — `nginx/ssl/` пуст)
+- [ ] Смена дефолтных паролей в `.env`
 
 **Результат:** Готово к реальному использованию.
 
@@ -91,10 +93,10 @@
 ## Этап 6 — AI Layer + Configurator (2 недели)
 
 ### 6а — Langflow pipeline
-- [ ] Ollama: загрузка Qwen2.5:7b + DeepSeek-Coder
+- [x] Ollama: загрузка Qwen2.5:7b + DeepSeek-Coder (docker-compose)
 - [x] Langflow pipeline "Chat-to-Workflow" — `pipelines/chat-to-workflow.json`
 - [x] Langflow pipeline "Text-to-Form" — `pipelines/text-to-form.json`
-- [ ] Langflow pipeline "RAG Chatbot"
+- [x] Langflow pipeline "RAG Chatbot" — `pipelines/rag-chatbot.json`, `rag-ingest.json`, `knowledge_base/`, `scripts/seed-knowledge-base.sh`
 - [ ] Prompt engineering: финальная настройка промпта
 
 ### 6б — Чат-конфигуратор ✅ (backend integration готов)

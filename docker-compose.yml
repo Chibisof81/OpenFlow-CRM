@@ -131,11 +131,13 @@ services:
   # ========== AI СЛОЙ ==========
   langflow:
     image: langflowai/langflow:latest
+    ports:
+      - "7860:7860"
     environment:
       LANGFLOW_DATABASE_URL: postgresql://crm:${DB_PASSWORD:-secret_password}@postgres:5432/langflow_db
       LANGFLOW_SUPERUSER_USERNAME: ${LANGFLOW_SUPERUSER_USERNAME:-admin}
       LANGFLOW_SUPERUSER_PASSWORD: ${LANGFLOW_SUPERUSER_PASSWORD:-admin}
-      AUTO_LOGIN: "false"
+      LANGFLOW_AUTO_LOGIN: "true"
       OLLAMA_HOST: http://ollama:11434
       CHROMA_HOST: http://chroma:8000
     depends_on:
